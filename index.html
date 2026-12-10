@@ -21,6 +21,16 @@
     mix-blend-mode:overlay}
   canvas{display:block;position:relative;z-index:1}
   #leaders{position:fixed;inset:0;width:100vw;height:100vh;z-index:4;pointer-events:none}
+  #boot{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;background:#04060c;
+    color:#cfe0f6;font-size:13px;letter-spacing:.08em;cursor:pointer;
+    transition:opacity .35s}
+  #boot .ring{width:26px;height:26px;border-radius:50%;
+    border:2px solid rgba(120,170,255,.25);border-top-color:#69a6ff;
+    animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #boot.done{opacity:0;pointer-events:none}
+  #boot .s{font-size:11px;color:#6d829c}
 
   #head{position:fixed;left:46px;top:38px;z-index:5;max-width:460px;pointer-events:none}
   .tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.18em;
@@ -98,6 +108,12 @@
 <svg id="leaders"></svg>
 <div id="labels"></div>
 
+<div id="boot">
+  <div class="ring"></div>
+  <div class="t">正在加载 3D 引擎</div>
+  <div class="s">首次打开需要下载 1.2 MB 引擎</div>
+</div>
+
 <div id="head">
   <div class="tag">高中地理 · 必修一</div>
   <h1>地球的圈层结构</h1>
@@ -132,12 +148,29 @@
   <span>地壳 ×8 视觉放大</span>
 </div>
 
-<script type="importmap">
-{ "imports": { "three": "./three.module.js" } }
+<script>
+// 兜底：模块脚本没跑起来（老 WebView 不支持 ES Module 等）时给出提示，而不是黑屏
+window.addEventListener('error', function (e) {
+  var b = document.getElementById('boot'); if (!b || window.__ready) return;
+  b.querySelector('.ring').style.display = 'none';
+  b.querySelector('.t').textContent = '加载出错';
+  b.querySelector('.s').textContent = (e && e.message ? String(e.message).slice(0, 60) : '未知错误') + ' · 点击重试';
+}, true);
+setTimeout(function () {
+  var b = document.getElementById('boot');
+  if (!b || window.__ready) return;
+  b.querySelector('.ring').style.display = 'none';
+  b.querySelector('.t').textContent = '3D 引擎未加载成功';
+  b.querySelector('.s').textContent = '点击屏幕重试（首次约 1.2 MB）';
+}, 12000);
+document.addEventListener('DOMContentLoaded', function () {
+  var b = document.getElementById('boot');
+  if (b) b.addEventListener('click', function () { location.reload(); });
+});
 </script>
 
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
 
 /* ============ 真实深度 → 半径 ============ */
@@ -162,7 +195,18 @@ const LAYERS = [
 
 /* ============ 场景 ============ */
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+} catch (err) {
+  const b = document.getElementById('boot');
+  if (b) {
+    b.querySelector('.ring').style.display = 'none';
+    b.querySelector('.t').textContent = '这个浏览器不支持 WebGL';
+    b.querySelector('.s').textContent = '请用系统浏览器（Safari / Chrome）打开';
+  }
+  throw err;
+}
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -210,7 +254,8 @@ const inGlow = new THREE.PointLight(0xffb268, .55, 260, 2); inGlow.position.set(
 })();
 
 const tl = new THREE.TextureLoader();
-const earthMap = await tl.loadAsync('./earth_day.jpg');
+// 不阻塞启动：贴图失败也照常渲染，只是地表没纹理
+const earthMap = tl.load('./earth_day.jpg', undefined, undefined, () => {});
 earthMap.colorSpace = THREE.SRGBColorSpace;
 earthMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
@@ -488,6 +533,8 @@ requestAnimationFrame(loop);
 
 window.__app = { state, build, syncUI, applyPeel, layerGroups, LAYERS, camera, controls, world, scene, THREE, buildAnchors, updateLabels };
 window.__ready = true;
+const bootEl = document.getElementById('boot');
+if (bootEl) bootEl.classList.add('done');
 </script>
 </body>
 </html>
