@@ -84,11 +84,12 @@
     h1{font-size:26px} .sub{font-size:11.5px}
     #head{left:18px;top:16px;max-width:230px}
     #panel{right:12px;left:12px;width:auto;padding:11px 14px;transform:none;top:auto;bottom:12px}
-    #panel .blk:has(#layers){display:none}
+    #labels,#leaders{display:none}
+    #layers{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+    #layers .lyr em{display:none}
     .modes button{padding:7px 0}
     .blk{margin-top:9px}
     #hint{display:none} #bar{display:none}
-    .lab{font-size:10.5px} .lab b{font-size:11px} .lab i{font-size:9.5px;margin-left:6px}
   }
 </style>
 </head>
@@ -309,7 +310,6 @@ function build() {
   });
 
   world.rotation.y = Math.PI/2 + state.yaw;
-  world.position.x = -56;
   syncUI();
   applyPeel();
 }
@@ -456,12 +456,16 @@ function fitLayout() {
   // 按宽高比把镜头拉到能完整装下地球的距离（竖屏时水平视角更窄，必须拉远）
   const asp = innerWidth / innerHeight;
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const need = (R * 1.12) / (tan * Math.min(1, asp));
-  const d = Math.max(250, Math.min(need, 900));
+  const narrow = innerWidth < 1000;
+  const need = (R * (narrow ? 1.52 : 1.12)) / (tan * Math.min(1, asp));
+  const d = Math.max(250, Math.min(need, 1100));
   camera.position.normalize().multiplyScalar(d);
   controls.minDistance = d * 0.5;
   controls.maxDistance = d * 1.9;
-  if (world) world.position.y = innerWidth < 1000 ? 58 : 0;
+  if (world) {
+    world.position.x = innerWidth < 1000 ? 0 : -56;
+    world.position.y = innerWidth < 1000 ? 52 : 0;
+  }
 }
 addEventListener('resize', () => {
   camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
