@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>地球的圈层结构 · 3D 剖切课件</title>
+<style>
+  :root{ --ink:#eaf2ff; --ink-dim:#93a9c4; --line:rgba(190,220,255,.16); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#04060c;color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Source Han Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  #stage{position:fixed;inset:0;
+    background:
+      radial-gradient(1200px 760px at 52% 38%, rgba(26,58,112,.50), transparent 64%),
+      radial-gradient(900px 640px at 12% 86%, rgba(14,34,74,.55), transparent 62%),
+      radial-gradient(760px 520px at 92% 92%, rgba(52,28,66,.32), transparent 66%),
+      #04060c;}
+  #stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.14;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='.55'/></svg>");
+    mix-blend-mode:overlay}
+  canvas{display:block;position:relative;z-index:1}
+  #leaders{position:fixed;inset:0;width:100vw;height:100vh;z-index:4;pointer-events:none}
+
+  #head{position:fixed;left:46px;top:38px;z-index:5;max-width:460px;pointer-events:none}
+  .tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.18em;
+    color:#8fbdf7;border-left:2px solid #4c8dff;padding-left:10px;margin-bottom:13px}
+  h1{font-size:42px;line-height:1.1;font-weight:800;letter-spacing:.01em;
+    background:linear-gradient(178deg,#fff 10%,#cbdcff 60%,#88ade4 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin-top:11px;font-size:13px;color:var(--ink-dim);letter-spacing:.03em;line-height:1.7}
+
+  #panel{position:fixed;right:34px;top:50%;transform:translateY(-50%);z-index:6;width:272px;
+    padding:18px 16px 14px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(236,245,255,.085),rgba(200,222,255,.032));
+    border:1px solid var(--line);
+    box-shadow:0 22px 60px -22px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.10);
+    backdrop-filter:blur(18px) saturate(130%)}
+  #panel h2{font-size:14px;font-weight:700;letter-spacing:.07em;display:flex;
+    justify-content:space-between;align-items:baseline}
+  #panel h2 span{font-size:10.5px;color:var(--ink-dim);font-weight:400;letter-spacing:.02em}
+  .reset{border:0;background:none;color:#8fb8ee;font-size:11px;cursor:pointer;font-family:inherit;padding:0}
+  .reset:hover{color:#d6e6ff}
+  .modes{display:flex;gap:6px;margin-top:14px}
+  .modes button{flex:1;padding:8px 0;font-size:12px;font-family:inherit;cursor:pointer;
+    color:#c3d6ee;background:rgba(255,255,255,.045);border:1px solid var(--line);
+    border-radius:9px;transition:all .18s}
+  .modes button:hover{background:rgba(255,255,255,.1)}
+  .modes button.on{background:linear-gradient(180deg,#3f7fec,#2b5fc0);color:#fff;
+    border-color:transparent;box-shadow:0 6px 18px -6px #2b5fc0}
+  .blk{margin-top:15px}
+  .blk>label{display:flex;justify-content:space-between;font-size:11.5px;color:#b9cbe2;
+    letter-spacing:.06em;margin-bottom:8px}
+  .blk>label b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;width:100%;height:2px;border-radius:2px;
+    background:linear-gradient(90deg,#4c8dff,#f2913a);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;
+    border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(76,141,255,.32),0 2px 8px #000;
+    cursor:pointer}
+  .lyr{display:flex;align-items:center;gap:8px;padding:5px 2px;cursor:pointer;
+    font-size:12.5px;border-radius:6px;transition:background .15s}
+  .lyr:hover{background:rgba(255,255,255,.05)}
+  .dot{width:8px;height:8px;border-radius:2px;flex:0 0 auto;box-shadow:0 0 9px currentColor}
+  .lyr em{margin-left:auto;font-style:normal;font-size:10px;color:#7f95b0;
+    font-variant-numeric:tabular-nums}
+  .lyr.off{opacity:.32}
+
+  .lab{position:absolute;transform:translate(0,-50%);white-space:nowrap;
+    font-size:12.5px;letter-spacing:.03em;color:#e6efff;
+    text-shadow:0 1px 6px #000,0 0 16px rgba(0,0,0,.9);transition:opacity .2s}
+  .lab b{font-weight:600;font-size:13px}
+  .lab i{font-style:normal;font-size:10.5px;color:#93aac6;margin-left:8px;
+    font-variant-numeric:tabular-nums}
+
+  #bar{position:fixed;left:46px;bottom:28px;z-index:6;
+    display:flex;align-items:center;gap:12px;padding:8px 15px;border-radius:12px;
+    background:rgba(236,245,255,.06);border:1px solid var(--line);
+    backdrop-filter:blur(14px);font-size:11.5px;color:#9fb3cc;letter-spacing:.05em}
+  #bar b{color:#e8f1ff;font-weight:600;font-variant-numeric:tabular-nums}
+  #bar .sep{width:1px;height:13px;background:var(--line)}
+  #hint{position:fixed;left:46px;bottom:70px;z-index:6;font-size:11.5px;color:#647a94;
+    letter-spacing:.07em;line-height:1.9}
+  @media (max-width:1000px){
+    h1{font-size:26px} .sub{font-size:11.5px}
+    #head{left:18px;top:16px;max-width:230px}
+    #panel{right:12px;left:12px;width:auto;padding:11px 14px;transform:none;top:auto;bottom:12px}
+    #panel .blk:has(#layers){display:none}
+    .modes button{padding:7px 0}
+    .blk{margin-top:9px}
+    #hint{display:none} #bar{display:none}
+    .lab{font-size:10.5px} .lab b{font-size:11px} .lab i{font-size:9.5px;margin-left:6px}
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<svg id="leaders"></svg>
+<div id="labels"></div>
+
+<div id="head">
+  <div class="tag">高中地理 · 必修一</div>
+  <h1>地球的圈层结构</h1>
+  <div class="sub">拖动剖开一颗按真实深度建壳的地球<br>地壳厚度放大 8 倍，否则不足 0.3 像素</div>
+</div>
+
+<div id="panel">
+  <h2>实验控制台 <button class="reset" id="reset">复位</button></h2>
+  <div class="modes">
+    <button data-mode="ball" class="on">一球演示</button>
+    <button data-mode="peel">分层剥离</button>
+  </div>
+  <div class="blk">
+    <label>剖切角度 <b id="cutV">90°</b></label>
+    <input type="range" id="cut" min="24" max="150" value="90" step="1">
+  </div>
+  <div class="blk" id="peelBlk" style="display:none">
+    <label>剥离进度 <b id="peelV">0%</b></label>
+    <input type="range" id="peel" min="0" max="100" value="0" step="1">
+  </div>
+  <div class="blk">
+    <label>图层 <b id="vis">5 / 5</b></label>
+    <div id="layers"></div>
+  </div>
+</div>
+
+<div id="hint">拖拽旋转 · 滚轮缩放<br>点图例单独查看圈层</div>
+<div id="bar">
+  <span>剖切角 <b id="barCut">90°</b></span><span class="sep"></span>
+  <span>可见圈层 <b id="barVis">5</b></span><span class="sep"></span>
+  <span>真实半径 <b>6371 km</b></span><span class="sep"></span>
+  <span>地壳 ×8 视觉放大</span>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './OrbitControls.js';
+
+/* ============ 真实深度 → 半径 ============ */
+const R_EARTH = 6371, R = 100, CRUST_EXAG = 8;
+const r = km => R * (1 - km / R_EARTH);
+const LAYERS = [
+  { key:'crust', name:'地壳',   depth:'0 — 17 km',      col:0x74644f, emis:0x0b0805, rough:.97 },
+  { key:'upper', name:'上地幔', depth:'17 — 1000 km',    col:0x8b3a26, emis:0x1e0603, rough:.90 },
+  { key:'lower', name:'下地幔', depth:'1000 — 2900 km',  col:0xc85f22, emis:0x331003, rough:.82 },
+  { key:'outer', name:'外核',   depth:'2900 — 5150 km',  col:0xf2a63e, emis:0x4e2708, rough:.66 },
+  { key:'inner', name:'内核',   depth:'5150 — 6371 km',  col:0xffeab6, emis:0x7d5218, rough:.52 },
+];
+(() => {
+  const cIn = R - CRUST_EXAG * (R - r(17));
+  LAYERS[0].out = R;       LAYERS[0].inn = cIn;
+  LAYERS[1].out = cIn;     LAYERS[1].inn = r(1000);
+  LAYERS[2].out = r(1000); LAYERS[2].inn = r(2900);
+  LAYERS[3].out = r(2900); LAYERS[3].inn = r(5150);
+  LAYERS[4].out = r(5150); LAYERS[4].inn = 0;
+  LAYERS.forEach(L => { L.mid = L.inn > 0 ? (L.inn + L.out)/2 : L.out*0.55; });
+})();
+
+/* ============ 场景 ============ */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, .5, 3000);
+camera.position.set(0, 52, 250);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .075;
+controls.enablePan = false; controls.minDistance = 150; controls.maxDistance = 520;
+controls.minPolarAngle = .32; controls.maxPolarAngle = Math.PI - .32;
+controls.target.set(0, 0, 0);
+
+scene.add(new THREE.HemisphereLight(0xc6dcff, 0x160f07, 1.0));
+const key = new THREE.DirectionalLight(0xfff4e2, 2.5); key.position.set(-190, 170, 230); scene.add(key);
+const rim = new THREE.DirectionalLight(0x79aaff, 1.15); rim.position.set(200, 40, -210); scene.add(rim);
+const inGlow = new THREE.PointLight(0xffb268, .55, 260, 2); inGlow.position.set(0, 0, 0); scene.add(inGlow);
+
+(() => {
+  const n = 1600, pos = new Float32Array(n*3);
+  for (let i=0;i<n;i++){
+    const u = Math.random()*2-1, th = Math.random()*Math.PI*2, s = 1000 + Math.random()*700;
+    const sq = Math.sqrt(1-u*u);
+    pos[i*3]=s*sq*Math.cos(th); pos[i*3+1]=s*u; pos[i*3+2]=s*sq*Math.sin(th);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+    color:0xa8c8ff, size:1.5, sizeAttenuation:true, transparent:true, opacity:.5, depthWrite:false })));
+})();
+
+(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(128,128,60,128,128,128);
+  g.addColorStop(0,'rgba(90,150,255,0)'); g.addColorStop(.72,'rgba(96,158,255,.30)');
+  g.addColorStop(.94,'rgba(140,190,255,.16)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0,0,256,256);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(c), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false }));
+  sp.scale.set(R*2.16, R*2.16, 1); scene.add(sp);
+})();
+
+const tl = new THREE.TextureLoader();
+const earthMap = await tl.loadAsync('./earth_day.jpg');
+earthMap.colorSpace = THREE.SRGBColorSpace;
+earthMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+/* ============ 构建 ============ */
+const world = new THREE.Group();
+scene.add(world);
+
+const state = { cut: 90, peel: 0, mode: 'ball', yaw: -0.62,
+  visible: Object.fromEntries(LAYERS.map(l => [l.key, true])) };
+const layerGroups = {};
+const mats = {};
+
+function makeCapTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(256,256,10,256,256,256);
+  g.addColorStop(0,'#ffffff'); g.addColorStop(.55,'#dcdcdc'); g.addColorStop(1,'#8f8f8f');
+  x.fillStyle = g; x.fillRect(0,0,512,512);
+  x.globalAlpha = .09;
+  for (let i=0;i<240;i++){
+    x.beginPath();
+    const a = Math.random()*Math.PI*2;
+    x.moveTo(256+Math.cos(a)*40, 256+Math.sin(a)*40);
+    x.lineTo(256+Math.cos(a)*330, 256+Math.sin(a)*330);
+    x.strokeStyle = Math.random()>.5 ? '#fff' : '#000';
+    x.lineWidth = Math.random()*1.6;
+    x.stroke();
+  }
+  x.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const capTex = makeCapTexture();
+
+function build() {
+  for (const k in layerGroups) {
+    world.remove(layerGroups[k].group);
+    layerGroups[k].group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    delete layerGroups[k];
+  }
+  const cutRad = THREE.MathUtils.degToRad(state.cut);
+  const phiStart = cutRad / 2, phiLen = Math.PI*2 - cutRad;
+  const U = 200, V = 110;
+  const arcPts = (rad, phi, seg = 160) => {
+    const a = [];
+    for (let i=0;i<=seg;i++){
+      const th = Math.PI * i / seg;
+      a.push(new THREE.Vector3(-Math.cos(phi)*Math.sin(th)*rad,
+                                Math.cos(th)*rad,
+                                Math.sin(phi)*Math.sin(th)*rad));
+    }
+    return a;
+  };
+
+  LAYERS.forEach((L, i) => {
+    const g = new THREE.Group();
+    const meshes = [];
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: L.col, emissive: L.emis, roughness: L.rough, metalness: .05,
+      side: THREE.DoubleSide, map: capTex
+    });
+
+    const outerGeo = new THREE.SphereGeometry(L.out, U, V, phiStart, phiLen);
+    const outerMat = i === 0 ? new THREE.MeshStandardMaterial({
+      map: earthMap, roughness:.86, metalness:.02, side: THREE.DoubleSide,
+      emissive: 0x0b1522, emissiveIntensity:.6, emissiveMap: earthMap
+    }) : mat;
+    mats[L.key] = outerMat;
+
+    const outer = new THREE.Mesh(outerGeo, outerMat);
+    outer.userData = { key:L.key };
+    g.add(outer); meshes.push(outer);
+
+    if (L.inn > 0.2) {
+      const capGeo = new THREE.RingGeometry(L.inn, L.out, 180, 1, Math.PI/2, Math.PI);
+      [phiStart, phiStart + phiLen].forEach(a => {
+        const cap = new THREE.Mesh(capGeo, mat);
+        cap.rotation.y = a;
+        cap.userData = { key:L.key };
+        g.add(cap); meshes.push(cap);
+      });
+    }
+
+    [phiStart, phiStart + phiLen].forEach(phi => {
+      const pts = arcPts(L.out, phi);
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({
+        color: 0xfff0d2, transparent:true, opacity: .30, depthWrite:false }));
+      g.add(line);
+    });
+
+    g.userData = { key: L.key, index: i };
+    world.add(g);
+    layerGroups[L.key] = { group: g, meshes, L };
+  });
+
+  world.rotation.y = Math.PI/2 + state.yaw;
+  world.position.x = -56;
+  syncUI();
+  applyPeel();
+}
+
+function syncUI() {
+  LAYERS.forEach(L => { layerGroups[L.key] && (layerGroups[L.key].group.visible = !!state.visible[L.key]); });
+  const n = LAYERS.filter(L => state.visible[L.key]).length;
+  document.getElementById('vis').textContent = `${n} / 5`;
+  document.getElementById('barVis').textContent = n;
+  document.getElementById('barCut').textContent = state.cut + '°';
+  document.getElementById('cutV').textContent = state.cut + '°';
+}
+
+function applyPeel() {
+  const p = state.mode === 'peel' ? state.peel : 0;
+  LAYERS.forEach((L, i) => {
+    const lg = layerGroups[L.key]; if (!lg) return;
+    lg.group.position.set(i * p * 26, 0, 0);
+  });
+  document.getElementById('peelV').textContent = Math.round(p*100) + '%';
+}
+
+/* ============ 标注 ============ */
+const svg = document.getElementById('leaders');
+const labelBox = document.getElementById('labels');
+const labelEls = {}, anchors = {};
+LAYERS.forEach(L => {
+  const el = document.createElement('div');
+  el.className = 'lab';
+  el.innerHTML = `<b>${L.name}</b><i>${L.depth}</i>`;
+  labelBox.appendChild(el); labelEls[L.key] = el;
+});
+let facePhi = 0;
+function buildAnchors() {
+  const cutRad = THREE.MathUtils.degToRad(state.cut);
+  const phiA = cutRad/2, phiB = cutRad/2 + (Math.PI*2 - cutRad);
+  // 选朝向镜头的那个剖切面
+  const rot = world.rotation.y;
+  const pick = (phi) => {
+    const n = new THREE.Vector3(-Math.sin(phi), 0, -Math.cos(phi)).applyAxisAngle(new THREE.Vector3(0,1,0), rot);
+    const p = new THREE.Vector3(-Math.cos(phi)*L_MIN, 0, Math.sin(phi)*L_MIN).applyAxisAngle(new THREE.Vector3(0,1,0), rot);
+    return n.dot(camera.position.clone().sub(p).normalize());
+  };
+  facePhi = pick(phiA) >= pick(phiB) ? phiA : phiB;
+  const th = THREE.MathUtils.degToRad(56);       // 剖面上偏上的极角，锚点沿一条射线排开
+  LAYERS.forEach(L => {
+    anchors[L.key] = new THREE.Vector3(
+      -Math.cos(facePhi) * Math.sin(th) * L.mid,
+       Math.cos(th) * L.mid,
+       Math.sin(facePhi) * Math.sin(th) * L.mid);
+  });
+}
+const L_MIN = 120;
+const v3 = new THREE.Vector3();
+function project(p) {
+  world.updateMatrixWorld();
+  v3.copy(p).applyMatrix4(world.matrixWorld);
+  v3.project(camera);
+  return { x: (v3.x*.5+.5)*innerWidth, y: (-v3.y*.5+.5)*innerHeight, z: v3.z };
+}
+function updateLabels() {
+  const list = LAYERS.filter(L => state.visible[L.key] && layerGroups[L.key]);
+  const colX = Math.min(innerWidth - 352, innerWidth * 0.635);
+  const items = list.map(L => {
+    const p = project(anchors[L.key].clone().add(layerGroups[L.key].group.position));
+    return { L, p };
+  });
+  items.sort((a, b) => a.p.y - b.p.y);
+  const gap = Math.min(48, (innerHeight - 190) / Math.max(1, items.length - 1));
+  let prev = 100;
+  items.forEach(it => { it.ly = Math.max(it.p.y, prev + gap); prev = it.ly; });
+  const over = items[items.length - 1].ly - (innerHeight - 96);
+  if (over > 0) items.forEach(it => { it.ly -= over; });
+
+  let paths = '';
+  items.forEach(it => {
+    const { L, p } = it, el = labelEls[L.key];
+    el.style.display = 'block';
+    el.style.left = colX + 'px';
+    el.style.top = it.ly + 'px';
+    el.style.opacity = p.z > 1 ? 0 : 1;
+    const ex = colX - 10;
+    const elbow = Math.min(Math.max(p.x + 26, ex - 34), ex + 34);
+    paths += `<path d="M${p.x.toFixed(1)},${p.y.toFixed(1)} L${elbow.toFixed(1)},${p.y.toFixed(1)} L${ex.toFixed(1)},${it.ly.toFixed(1)}"
+      fill="none" stroke="rgba(206,228,255,.5)" stroke-width="1"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.4" fill="rgba(244,250,255,.9)"/>`;
+  });
+  svg.innerHTML = paths;
+  LAYERS.forEach(L => { if (!list.includes(L)) labelEls[L.key].style.display = 'none'; });
+}
+
+/* ============ UI ============ */
+const $ = id => document.getElementById(id);
+const layerList = $('layers');
+LAYERS.forEach(L => {
+  const row = document.createElement('div');
+  row.className = 'lyr'; row.dataset.key = L.key;
+  const hex = '#' + L.col.toString(16).padStart(6,'0');
+  row.innerHTML = `<span class="dot" style="background:${hex};color:${hex}"></span><span>${L.name}</span><em>${L.depth}</em>`;
+  row.onclick = () => {
+    state.visible[L.key] = !state.visible[L.key];
+    row.classList.toggle('off', !state.visible[L.key]);
+    syncUI(); updateLabels();
+  };
+  layerList.appendChild(row);
+});
+const rows = [...layerList.children];
+
+$('cut').oninput = e => { state.cut = +e.target.value; build(); buildAnchors(); updateLabels(); };
+$('peel').oninput = e => { state.peel = +e.target.value/100; applyPeel(); };
+document.querySelectorAll('.modes button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.modes button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    state.mode = b.dataset.mode;
+    $('peelBlk').style.display = state.mode === 'peel' ? 'block' : 'none';
+    if (state.mode !== 'peel') { state.peel = 0; $('peel').value = 0; }
+    applyPeel();
+  };
+});
+$('reset').onclick = () => {
+  camera.position.set(0, 52, 250); controls.target.set(0,0,0);
+  state.cut = 90; $('cut').value = 90;
+  state.peel = 0; $('peel').value = 0;
+  LAYERS.forEach(L => state.visible[L.key] = true);
+  rows.forEach(r => r.classList.remove('off'));
+  build(); buildAnchors(); updateLabels();
+};
+
+const ray = new THREE.Raycaster(), m2 = new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove', ev => {
+  m2.x = (ev.clientX/innerWidth)*2-1; m2.y = -(ev.clientY/innerHeight)*2+1;
+  ray.setFromCamera(m2, camera);
+  const all = [];
+  Object.values(layerGroups).forEach(lg => lg.meshes.forEach(m => { if (m.parent.visible) all.push(m); }));
+  const hit = ray.intersectObjects(all, false)[0];
+  const k = hit?.object.userData?.key;
+  LAYERS.forEach(L => {
+    if (!mats[L.key]) return;
+    mats[L.key].emissiveIntensity = (k === L.key) ? 2.0 : (L.key === 'crust' ? .6 : 1);
+  });
+});
+
+function fitLayout() {
+  // 按宽高比把镜头拉到能完整装下地球的距离（竖屏时水平视角更窄，必须拉远）
+  const asp = innerWidth / innerHeight;
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const need = (R * 1.12) / (tan * Math.min(1, asp));
+  const d = Math.max(250, Math.min(need, 900));
+  camera.position.normalize().multiplyScalar(d);
+  controls.minDistance = d * 0.5;
+  controls.maxDistance = d * 1.9;
+  if (world) world.position.y = innerWidth < 1000 ? 58 : 0;
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  fitLayout();
+});
+
+build(); buildAnchors(); fitLayout(); updateLabels();
+
+let last = performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  if (window.__spin) world.rotation.y += dt*0.18;
+  controls.update();
+  updateLabels();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+
+window.__app = { state, build, syncUI, applyPeel, layerGroups, LAYERS, camera, controls, world, scene, THREE, buildAnchors, updateLabels };
+window.__ready = true;
+</script>
+</body>
+</html>
